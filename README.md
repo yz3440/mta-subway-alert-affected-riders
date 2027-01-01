@@ -4,7 +4,7 @@ Project for the [MTA Open Data Challenge 2024](https://new.mta.info/article/mta-
 
 [![platform demo](./assets/demo.gif)](demo.gif)
 
-This project provides an interactive visualization platform ([mta-subway-alert-affected-riders.vercel.app](https://mta-subway-alert-affected-riders.vercel.app)) that maps the relationship between MTA subway service disruptions and ridership patterns. By correlating service alerts with station entry data, we visualize the number of riders potentially affected by service disruptions through an interactive heatmap and station-level grid cells.
+This project provides an interactive visualization platform ([mta-subway-alert-affected-riders.yufeng.place](https://mta-subway-alert-affected-riders.yufeng.place)) that maps the relationship between MTA subway service disruptions and ridership patterns. By correlating service alerts with station entry data, we visualize the number of riders potentially affected by service disruptions through an interactive heatmap and station-level grid cells.
 
 [![timelapse](./assets/timelapse.gif)](demo.gif)
 [Watch the full timelapse on YouTube](https://youtu.be/lxuKAirvQeg)
@@ -48,7 +48,7 @@ Due to size limitations, the original datasets are not included in this reposito
 1. Install required dependencies:
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirement.txt
 ```
 
 2. Download the CSV files from the links above and place them in a `datasets` folder with the following names:
@@ -76,134 +76,77 @@ The script performs several key transformations:
 - Filters for subway lines of interest
 - Converts timestamps to standardized format
 - Structures station information for geospatial analysis
-- Prepares data in TSV format optimized for PostgreSQL import
+- Prepares data in TSV format for the database import
 
-## Populating Database
+## Populating the Database
 
-### Create Database Schema
-
-First, create the database tables and indices by running the SQL schema:
-
-```bash
-psql -d your_database_name -f db-schema.sql
-```
-
-This creates:
-
-- Custom enum type for subway lines
-- Three main tables with appropriate constraints and indices
-- GIN indices for efficient array operations
-- B-tree indices for timestamp-based queries
+The website reads from a [Cloudflare D1](https://developers.cloudflare.com/d1/) database. The commands below run from the `website` directory and use the [`cf` CLI](https://developers.cloudflare.com/cf/), which `npm install` sets up for you.
 
 ### Database Structure
 
-The schema defines three main tables:
+The schema is in [`website/migrations`](./website/migrations/). It has three tables:
 
-1. **subway_stops**: Stores station information
+1. **stations**: coordinates and subway lines of each station complex. The stations themselves are included in the migrations.
+2. **alerts**: service alerts with their timestamp, affected lines, and description, indexed by `timestamp`.
+3. **daily_ridership**: riders entering each station. There is one row per station per day, holding an array of 24 hourly counts, so that loading a day reads hundreds of rows instead of ten thousand.
 
-   - Primary key: `complex_id`
-   - Contains: station coordinates and served subway lines
-   - Includes spatial validation constraints for coordinates
-   - GIN index on `lines` array for efficient line-based queries
-
-2. **mta_alerts**: Stores service disruption alerts
-
-   - Primary key: `alert_id`
-   - Contains: alert details, timestamp, and affected subway lines
-   - Includes unique constraint on alert and event IDs
-   - Indexed on `timestamp` and `affected_lines` for efficient temporal and line-based queries
-
-3. **hourly_ridership**: Stores station entry data
-   - Composite primary key: (`timestamp`, `complex_id`)
-   - Contains: hourly ridership counts for each station
-   - Foreign key relationship with `subway_stops`
-   - Indexed for efficient temporal and station-based queries
+All dates and timestamps are in New York local time.
 
 ### Loading Data
 
-After creating the schema, populate the tables with the TSV files generated from the data preparation step:
+1. Generate the SQL files. This needs the TSV files from the data preparation step in `/data`, and writes to `/data/d1-seed`:
 
-```sql
--- Load subway stations data
-\copy subway_stops FROM 'data/mta_stations.tsv' WITH DELIMITER E'\t' CSV HEADER;
-
--- Load service alerts
-\copy mta_alerts FROM 'data/mta_subway_alerts.tsv' WITH DELIMITER E'\t' CSV HEADER;
-
--- Load hourly ridership data
-\copy hourly_ridership FROM 'data/mta_subway_hourly_ridership.tsv' WITH DELIMITER E'\t' CSV HEADER;
+```bash
+python prepare-d1-seed.py
 ```
 
-The schema includes appropriate indices and constraints to ensure data integrity and query performance. The GIN indices on array columns (`lines` and `affected_lines`) are particularly important for efficiently finding stations affected by specific service disruptions.
-
-## Deploy the Website
-
-The visualization platform is built with NextJS, which provides both the frontend interface and backend API endpoints to query the database.
-
-> **Note**: The core data aggregation logic for calculating potentially affected ridership is implemented in the backend API router at `website/src/server/api/routers/mta-alert.ts`. This TypeScript file contains the queries and algorithms for:
->
-> - Correlating alerts with station ridership
-> - Calculating temporal overlaps
-> - Aggregating affected passenger counts
-
-### Setup Development Environment
-
-1. Navigate to the website directory:
+2. Create a database, and put the `uuid` it prints into [`website/cloudflare.config.ts`](./website/cloudflare.config.ts):
 
 ```bash
 cd website
+npm install
+npx cf auth login
+npx cf d1 create --name mta-subway-alert-affected-riders
 ```
 
-2. Install dependencies:
+3. Create the tables, then load the data:
 
 ```bash
-npm install
+npx cf d1 migrations apply <database-id>
+npx cf d1 migrations apply <database-id> --dir ../data/d1-seed --table d1_seed
 ```
 
-3. Configure database connection:
-   - Create a `.env` file in the `website` directory
-   - Add your database connection URL to the `.env` file:
+Loading writes about 800,000 rows, which is more than the daily limit of the Workers Free plan. To load the local development database instead, add `--local` to both commands.
 
-```env
-DATABASE_URL="postgresql://username:password@host:port/database"
-```
+## The Website
+
+The website is a [TanStack Router](https://tanstack.com/router) single-page app built with Vite. A [Cloudflare Worker](https://developers.cloudflare.com/workers/) serves it together with the API that queries the database.
+
+> **Note**: The core data aggregation logic for calculating potentially affected ridership is in [`website/worker/summarize-day.ts`](./website/worker/summarize-day.ts). It correlates alerts with station ridership and adds up the affected passengers.
 
 ### Development
 
-Run the development server:
+Load the local database as described above, then start the development server from the `website` directory:
 
 ```bash
 npm run dev
 ```
 
-The site will be available at `http://localhost:3000`. The development server includes:
-
-- Hot reloading for real-time code changes
-- API route testing
-- Development error messages
-
-### Production Deployment
-
-Build the production version:
+Other commands:
 
 ```bash
-npm run build
+npm run test       # unit tests
+npm run typecheck
+npm run lint
 ```
 
-After building, you can start the production server:
+### Deployment
+
+To deploy your own copy, change `domains` in [`website/cloudflare.config.ts`](./website/cloudflare.config.ts) to a domain on your Cloudflare account, or remove it to use a `workers.dev` URL. Then run:
 
 ```bash
-npm run start
+npm run deploy
 ```
-
-The website ([mta-subway-alerts-affected-rider.vercel.app](https://mta-subway-alerts-affected-rider.vercel.app)) provides:
-
-- Interactive heatmap of potentially affected ridership
-- Station-level grid cell visualization
-- Timeline views of service alerts
-- Date selection for historical analysis
-
-Note: Ensure your database is accessible from your deployment environment and the `DATABASE_URL` is properly configured in your production environment.
 
 ## Preliminary Data Analysis
 
@@ -211,4 +154,4 @@ The [`/analysis`](./analysis/) directory contains exploratory visualizations exa
 
 While these visualizations offer insights into weekly patterns, monthly trends, and correlation between alerts and affected ridership, they use a simplified methodology that provides upper-bound estimates.
 
-The analysis counts riders entering stations with disrupted lines within 30 minutes of alerts, but could be improved by considering specific line segments affected, alternative routes, alert severity, and transfer patterns. For a more detailed view, visit the interactive visualization platform at ([mta-subway-alerts-affected-rider.vercel.app](https://mta-subway-alerts-affected-rider.vercel.app)), which implements some of these methodological improvements.
+The analysis counts riders entering stations with disrupted lines within 30 minutes of alerts, but could be improved by considering specific line segments affected, alternative routes, alert severity, and transfer patterns. For a more detailed view, visit the interactive visualization platform at ([mta-subway-alert-affected-riders.yufeng.place](https://mta-subway-alert-affected-riders.yufeng.place)), which implements some of these methodological improvements.
