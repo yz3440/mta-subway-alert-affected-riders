@@ -1,16 +1,14 @@
-"use client";
-
 import * as React from "react";
 import * as SliderPrimitive from "@radix-ui/react-slider";
 
-import { cn, isNumber } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipProvider } from "./tooltip";
 import { TooltipTrigger } from "@radix-ui/react-tooltip";
 
-interface SliderProps
-  extends React.ComponentPropsWithoutRef<typeof SliderPrimitive.Root> {
+interface SliderProps extends React.ComponentPropsWithoutRef<
+  typeof SliderPrimitive.Root
+> {
   showTooltip?: boolean;
-  interval?: number;
   tooltipFormatter?: (value: number) => string;
 }
 
@@ -27,19 +25,16 @@ const Slider = React.forwardRef<
       value,
       showTooltip,
       onValueChange,
-      onPointerDown,
-      onPointerUp,
+      tooltipFormatter,
       ...props
     },
     ref,
   ) => {
     const initialValue: number[] = Array.isArray(value)
       ? value
-      : value && isNumber(value)
-        ? [value]
-        : min && max
-          ? [min, max]
-          : [0, 100];
+      : min && max
+        ? [min, max]
+        : [0, 100];
 
     const [showTooltipStates, setShowTooltipStates] = React.useState(
       initialValue.map(() => false),
@@ -83,7 +78,7 @@ const Slider = React.forwardRef<
         onValueChange={handleValueChange}
         {...props}
       >
-        <SliderPrimitive.Track className="concave bg-foreground/80 relative h-1.5 w-full grow overflow-hidden rounded-full">
+        <SliderPrimitive.Track className="concave relative h-1.5 w-full grow overflow-hidden rounded-full bg-foreground/80">
           <SliderPrimitive.Range className="convex absolute h-full bg-zinc-600" />
         </SliderPrimitive.Track>
 
@@ -93,7 +88,7 @@ const Slider = React.forwardRef<
               <TooltipTrigger asChild>
                 <SliderPrimitive.Thumb
                   className={cn(
-                    "convex border-foreground/40 bg-primary-foreground ring-offset-background focus-visible:ring-ring block h-4 w-4 cursor-pointer rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-offset-1 disabled:pointer-events-none disabled:opacity-50",
+                    "convex block h-4 w-4 cursor-pointer rounded-full border border-foreground/40 bg-primary-foreground ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-1 disabled:pointer-events-none disabled:opacity-50",
                     "hover:brightness-150",
                   )}
                   onMouseEnter={() => {
@@ -119,9 +114,7 @@ const Slider = React.forwardRef<
                 )}
               >
                 <p className="font-medium">
-                  {props.tooltipFormatter
-                    ? props.tooltipFormatter(localValue)
-                    : localValue}
+                  {tooltipFormatter ? tooltipFormatter(localValue) : localValue}
                 </p>
               </TooltipContent>
             </Tooltip>

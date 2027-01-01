@@ -1,3 +1,28 @@
+@font-face {
+  font-family: "Junicode";
+  src: url("../fonts/JunicodeTwoBetaVF-Roman.woff2") format("woff2");
+  font-weight: 300 700;
+  font-stretch: 75% 125%;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Rethink Sans";
+  src: url("../fonts/RethinkSans-VariableFont_wght.ttf") format("truetype");
+  font-weight: 400 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Rethink Sans";
+  src: url("../fonts/RethinkSans-Italic-VariableFont_wght.ttf")
+    format("truetype");
+  font-weight: 400 800;
+  font-style: italic;
+  font-display: swap;
+}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -129,19 +154,19 @@
   }
 
   .convex {
-    @apply shadow-foreground/60 shadow-inner;
+    @apply shadow-inner shadow-foreground/60;
   }
 
   .convex-sm {
-    @apply shadow-foreground/20 shadow-inner;
+    @apply shadow-inner shadow-foreground/20;
   }
 
   .concave {
-    @apply shadow-background/60 shadow-inner;
+    @apply shadow-inner shadow-background/60;
   }
 
   .concave-sm {
-    @apply shadow-background/20 shadow-inner;
+    @apply shadow-inner shadow-background/20;
   }
 
   .rounded-full-except-bl {

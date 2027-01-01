@@ -2,19 +2,12 @@ import type { Config } from "tailwindcss";
 
 const config = {
   darkMode: ["class"],
-  content: [
-    "./pages/**/*.{ts,tsx}",
-    "./components/**/*.{ts,tsx}",
-    "./app/**/*.{ts,tsx}",
-    "./src/**/*.{ts,tsx}",
-  ],
+  content: ["./index.html", "./src/**/*.{ts,tsx}"],
   prefix: "",
   theme: {
     fontFamily: {
-      sans: ["var(--font-rethink-sans)", "sans-serif"],
-      serif: ["var(--font-junicode)", "serif"],
-      display: ["var(--font-league-spartan)", "sans-serif"],
-      calc: ["var(--font-calculatrix)", "monospace"],
+      sans: ['"Rethink Sans"', "sans-serif"],
+      serif: ["Junicode", "serif"],
     },
 
     container: {
