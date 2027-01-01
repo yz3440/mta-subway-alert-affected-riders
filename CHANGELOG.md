@@ -14,6 +14,7 @@ Moved the website from Next.js, Postgres, and Vercel to TanStack Router, D1, and
 ### Added
 
 - The URL keeps the selected date, and opening a link restores both the date and the map position.
+- Page views are counted with [Plausible](https://plausible.io), which doesn't use cookies.
 
 ### Performance
 

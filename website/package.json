@@ -16,6 +16,7 @@
     "@deck.gl/core": "^9.4.3",
     "@deck.gl/layers": "^9.4.3",
     "@deck.gl/react": "^9.4.3",
+    "@plausible-analytics/tracker": "^0.4.7",
     "@radix-ui/react-separator": "^1.2.6",
     "@radix-ui/react-slider": "^1.7.3",
     "@radix-ui/react-slot": "^1.5.6",
