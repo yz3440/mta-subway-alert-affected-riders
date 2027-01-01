@@ -1,4 +1,7 @@
 datasets/*.csv
+data/*
+!data/.gitkeep
 
 .DS_Store
 .venv
+.cloudflare
